@@ -1,0 +1,482 @@
+# ======================================================
+# BEFORE INIT (must fail)
+# ======================================================
+?show
+= -1
+?score
+= -1
+?legal 0 0
+= -1
+?play 0 0
+= -1
+?undo
+= -1
+?winner
+= -1
+?genmove
+= -1
+
+# ======================================================
+# INIT BOUNDARIES AND PARSING
+# ======================================================
+?init_game 1 1 0 0
+= 1
+?show
+_
+= 1
+?score
+1 0
+= 1
+
+?init_game 20 20 0 0
+= 1
+?init_game 0 5 0 0
+= -1
+?init_game 21 5 0 0
+= -1
+?init_game 5 0 0 0
+= -1
+?init_game 5 21 0 0
+= -1
+?init_game 3 3 -1 0
+= -1
+?init_game 3 3 0 -1
+= -1
+?init_game 3 3 1000.5 0
+= 1
+?init_game 3 3 0 9999
+= 1
+
+# Too few/many and non-numeric
+?init_game 3 3
+= -1
+?init_game 3 3 0 0 extra
+= -1
+?init_game abc 3 0 0
+= -1
+?init_game 3 def 0 0
+= -1
+?init_game 3 3 xyz 0
+= -1
+?init_game 3 3 0 abc
+= -1
+
+# ======================================================
+# FRESH GAME FOR BASIC PLAY/LEGAL
+# ======================================================
+?init_game 3 3 0 0
+= 1
+# boundary legal
+?legal -1 0
+no
+= 1
+?legal 0 -1
+no
+= 1
+?legal 3 2
+no
+= 1
+?legal 2 3
+no
+= 1
+# in-bounds empty
+?legal 0 0
+yes
+= 1
+
+# play/occupied/out-of-bounds
+?play 0 0
+= 1
+?play 0 0
+= -1
+?play 3 0
+= -1
+
+# undo chain
+?undo
+= 1
+?undo
+= -1
+
+# ======================================================
+# GENMOVE BEHAVIOR
+# ======================================================
+?init_game 3 3 0 0
+= 1
+?genmove
+@[0-9] [0-9]
+= 1
+
+# resign when board full
+?init_game 1 1 0 0
+= 1
+?genmove
+0 0
+= 1
+?genmove
+resign
+= 1
+
+# ======================================================
+# SCORE SINGLETONS AND MIXED FORMATTING
+# ======================================================
+?init_game 3 3 0.5 0
+= 1
+?play 1 1
+= 1
+?score
+1 0.5
+= 1
+
+# ======================================================
+# HORIZONTAL RUN (no subsegment double-count)
+# ======================================================
+?init_game 5 5 0 0
+= 1
+# P1 build y=2: x=1..3 horizontally
+?play 1 2
+= 1
+?play 0 0
+= 1
+?play 2 2
+= 1
+?play 0 1
+= 1
+?play 3 2
+= 1
+?score
+4 2
+= 1
+
+# ======================================================
+# VERTICAL RUN
+# ======================================================
+?init_game 5 5 0 0
+= 1
+?play 2 1
+= 1
+?play 0 0
+= 1
+?play 2 2
+= 1
+?play 0 1
+= 1
+?play 2 3
+= 1
+?score
+4 2
+= 1
+
+# ======================================================
+# DIAGONAL RUN (down-right)
+# ======================================================
+?init_game 5 5 0 0
+= 1
+?play 0 0
+= 1
+?play 0 1
+= 1
+?play 1 1
+= 1
+?play 1 0
+= 1
+?play 2 2
+= 1
+?score
+4 2
+= 1
+
+# ======================================================
+# ANTI-DIAGONAL RUN (down-left)
+# ======================================================
+?init_game 5 5 0 0
+= 1
+?play 2 0
+= 1
+?play 0 0
+= 1
+?play 1 1
+= 1
+?play 1 0
+= 1
+?play 0 2
+= 1
+?score
+4 2
+= 1
+
+# ======================================================
+# OVERLAPPING DIRECTIONS (cross at center): both H and V run count
+# ======================================================
+?init_game 5 5 0 0
+= 1
+# Build vertical P1 at x=2: y=1..3
+?play 2 1
+= 1
+?play 0 0
+= 1
+?play 2 2
+= 1
+?play 0 1
+= 1
+?play 2 3
+= 1
+# Now build horizontal crossing at y=2: x=1..3
+?play 1 2
+= 1
+?play 0 2
+= 1
+?play 3 2
+= 1
+?score
+8 3
+= 1
+
+# ======================================================
+# CUTOFF > 0 immediate win
+# ======================================================
+?init_game 3 3 0 3
+= 1
+?play 0 0
+= 1
+?play 2 2
+= 1
+?play 1 0
+= 1
+?winner
+unknown
+= 1
+?play 2 0
+= 1
+?winner
+1
+= 1
+?play 0 1
+= -1
+?legal 0 1
+no
+= 1
+?genmove
+resign
+= 1
+
+# ======================================================
+# CUTOFF == 0, winner only at full board
+# ======================================================
+?init_game 2 2 0 0
+= 1
+?play 0 0
+= 1
+?play 1 0
+= 1
+?winner
+unknown
+= 1
+?play 0 1
+= 1
+?play 1 1
+= 1
+?winner
+unknown
+= 1
+?score
+2 2
+= 1
+
+# ======================================================
+# UNDO restores state and clears game_over/winner
+# ======================================================
+?init_game 3 3 0 3
+= 1
+?play 0 0
+= 1
+?play 0 1
+= 1
+?play 1 0
+= 1
+?play 1 1
+= 1
+?play 2 0
+= 1
+?undo
+= 1
+?winner
+unknown
+= 1
+?score
+4 2
+= 1
+
+# ======================================================
+# GENMOVE picks legal and updates state
+# ======================================================
+?init_game 3 3 0 0
+= 1
+?genmove
+@[0-9] [0-9]
+= 1
+?genmove
+@[0-9] [0-9]
+= 1
+
+# ======================================================
+# MIXED FORMATTING CONSISTENCY
+# ======================================================
+?init_game 3 3 1 0
+= 1
+?score
+0 1
+= 1
+?play 0 0
+= 1
+?score
+1 1
+= 1
+?play 1 1
+= 1
+?score
+2 1
+= 1
+
+# ======================================================
+# EXTRA EDGE CASES (ADDED)
+# ======================================================
+
+# Edge-start vertical run at left border
+?init_game 4 4 0 0
+= 1
+?play 0 0
+= 1
+?play 1 1
+= 1
+?play 0 1
+= 1
+?play 2 2
+= 1
+?play 0 2
+= 1
+?score
+4 2
+= 1
+
+# Run extension mid-game: two singles -> connect into 3-run
+?init_game 3 1 0 0
+= 1
+?play 0 0
+= 1
+?play 0 0
+= -1
+?play 2 0
+= 1
+?score
+2 0
+= 1
+?play 1 0
+= 1
+?score
+4 0
+= 1
+
+# 1x5 board horizontal continuity
+?init_game 5 1 0 0
+= 1
+?play 0 0
+= 1
+?play 4 0
+= 1
+?play 1 0
+= 1
+?play 3 0
+= 1
+?play 2 0
+= 1
+?score
+4 2
+= 1
+
+# 5x1 board vertical continuity
+?init_game 1 5 0 0
+= 1
+?play 0 0
+= 1
+?play 0 4
+= 1
+?play 0 1
+= 1
+?play 0 3
+= 1
+?play 0 2
+= 1
+?score
+4 2
+= 1
+
+# Exact fractional cutoff (3.5): win when reaching 4
+?init_game 3 3 0 3.5
+= 1
+?play 0 0
+= 1
+?play 0 1
+= 1
+?play 1 0
+= 1
+?winner
+unknown
+= 1
+?play 2 0
+= 1
+?winner
+1
+= 1
+
+# Fractional handicap, no stones
+?init_game 3 3 7.5 0
+= 1
+?score
+0 7.5
+= 1
+
+# Genmove with one legal cell left (expects exact coord)
+?init_game 2 2 0 0
+= 1
+?play 0 0
+= 1
+?play 0 1
+= 1
+?play 1 0
+= 1
+?genmove
+1 1
+= 1
+
+# Deep undo and branch
+?init_game 3 3 0 0
+= 1
+?play 0 0
+= 1
+?play 1 0
+= 1
+?play 0 1
+= 1
+?play 1 1
+= 1
+?play 2 0
+= 1
+?undo
+= 1
+?undo
+= 1
+?play 2 2
+= 1
+?score
+2 2
+= 1
+
+# Whitespace tolerant inputs
+?init_game    3    3    0    0
+= 1
+?play   1   2
+= 1
+?legal   1    2
+no
+= 1
